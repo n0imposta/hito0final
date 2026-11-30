@@ -1,8 +1,8 @@
-const CACHE = 'hito0-v6';
+const CACHE = 'hito0-v9';
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest', './model-viewer.min.js',
   './hito0-92cm.glb', './hito0-231cm.glb', './hito0-462cm.glb', './hito0-925cm.glb',
-  './icon-192.png', './icon-512.png'
+  './icon-192.png', './icon-512.png', './logo-unli.png', './logo-uss.png'
 ];
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
