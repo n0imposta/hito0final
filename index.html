@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hito 0 · Carretera Austral</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14110f">
+<style>
+  :root{ --corten:#8a4c30; --brasa:#ff9a4d; --papel:#efe9e3; }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; height:100%; background:#14110f; color:var(--papel);
+             font-family:ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif; }
+  body{ display:flex; flex-direction:column; }
+  header{ padding:16px 22px 8px; }
+  h1{ margin:0; font-size:19px; letter-spacing:.14em; text-transform:uppercase; font-weight:600; }
+  h1 span{ color:var(--brasa); }
+  p.sub{ margin:5px 0 0; font-size:13px; opacity:.6; }
+  model-viewer{ flex:1; width:100%; min-height:0;
+                background:radial-gradient(ellipse at 50% 85%, #2b211b 0%, #14110f 68%); }
+  .barra{ display:flex; gap:8px; padding:12px 22px 6px; flex-wrap:wrap; align-items:center; }
+  button{ font:inherit; font-size:13.5px; padding:10px 15px; border-radius:999px; cursor:pointer;
+          border:1px solid #4a3a30; background:#211a16; color:var(--papel); }
+  button[aria-pressed="true"]{ background:var(--corten); border-color:var(--corten); }
+  #ar{ border:none; background:var(--brasa); color:#1a1208; font-weight:700; margin-left:auto; padding:11px 20px; }
+  #ar[disabled]{ opacity:.35; cursor:not-allowed; }
+  #aviso{ padding:2px 22px 0; font-size:12.5px; color:var(--brasa); min-height:18px; }
+  #estado{ padding:6px 22px 18px; font-size:12.5px; opacity:.55; line-height:1.55; }
+  #estado b{ color:var(--brasa); font-weight:600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Hito <span>0</span> · Carretera Austral</h1>
+  <p class="sub">Puerto Montt · monumento del kilómetro cero</p>
+</header>
+
+<model-viewer id="mv"
+  src="hito0-92cm.glb"
+  alt="Monolito del Hito 0 de la Carretera Austral"
+  ar ar-modes="webxr scene-viewer" ar-scale="fixed" ar-placement="floor"
+  camera-controls touch-action="pan-y"
+  auto-rotate auto-rotate-delay="2600" rotation-per-second="14deg"
+  shadow-intensity="0.9" shadow-softness="0.75"
+  environment-image="neutral" exposure="1.15"
+  camera-orbit="28deg 76deg 2.1m" field-of-view="32deg"
+  min-camera-orbit="auto auto 0.5m" max-camera-orbit="auto auto 40m">
+  <div slot="ar-button"></div>
+</model-viewer>
+
+<div class="barra" id="escalas">
+  <button data-m="92cm"  data-alto="0.93" aria-pressed="true">Maqueta · 92 cm</button>
+  <button data-m="231cm" data-alto="2.31" aria-pressed="false">1:4 · 2,3 m</button>
+  <button data-m="462cm" data-alto="4.62" aria-pressed="false">1:2 · 4,6 m</button>
+  <button data-m="925cm" data-alto="9.25" aria-pressed="false">Real · 9,2 m</button>
+  <button id="ar" disabled>Ver en mi espacio</button>
+</div>
+<div id="aviso"></div>
+<div id="estado">Cargando…</div>
+
+<script src="model-viewer.min.js" type="module"></script>
+<script>
+const mv = document.getElementById('mv');
+const est = document.getElementById('estado');
+const aviso = document.getElementById('aviso');
+const btnAR = document.getElementById('ar');
+const botones = [...document.querySelectorAll('#escalas button[data-m]')];
+let altoActual = 0.93;
+
+const CONSEJO_AR = 'En el visor: apunta al <b>suelo lejos de ti</b> y recién ahí aprieta el gatillo para dejarlo. '
+                 + 'Si queda encima tuyo, mantén el gatillo sobre la figura y arrástrala.';
+
+function elegir(btn){
+  const m = btn.dataset.m;
+  altoActual = parseFloat(btn.dataset.alto);
+  mv.src = 'hito0-' + m + '.glb';
+  mv.cameraOrbit = '28deg 76deg ' + (altoActual * 2.3).toFixed(1) + 'm';
+  botones.forEach(b => b.setAttribute('aria-pressed', b === btn));
+  if (altoActual >= 9) {
+    aviso.innerHTML = 'A tamaño real necesitas unos 20 m de distancia para verlo entero: esto es para exterior.';
+  } else if (altoActual >= 4.5) {
+    aviso.innerHTML = 'Más alto que una casa de dos pisos. Mejor en un patio o una sala grande.';
+  } else if (altoActual >= 2.3) {
+    aviso.innerHTML = 'Tamaño cómodo para una pieza: te pasa la cabeza sin aplastarte.';
+  } else {
+    aviso.innerHTML = 'Escala de maqueta, para dejarlo sobre una mesa.';
+  }
+}
+botones.forEach(b => b.onclick = () => elegir(b));
+btnAR.onclick = () => mv.activateAR();
+
+let lineas = [];
+const pinta = () => est.innerHTML = lineas.filter(Boolean).join('<br>');
+
+mv.addEventListener('load', () => {
+  lineas[0] = 'Arrastra para girar, pellizca o usa la rueda para acercar.';
+  pinta();
+});
+mv.addEventListener('error', () => { lineas[0] = 'No se pudo cargar el modelo.'; pinta(); });
+mv.addEventListener('ar-status', e => {
+  if (e.detail.status === 'session-started') { lineas[3] = CONSEJO_AR; pinta(); }
+  if (e.detail.status === 'failed') { lineas[3] = 'La sesión de realidad aumentada no pudo abrirse.'; pinta(); }
+});
+
+(async () => {
+  let ok = false;
+  if (navigator.xr) { try { ok = await navigator.xr.isSessionSupported('immersive-ar'); } catch(e){} }
+  btnAR.disabled = !ok;
+  lineas[1] = ok ? 'Realidad aumentada <b>disponible</b>. ' + CONSEJO_AR
+                 : 'Este navegador no ofrece realidad aumentada. Ábrelo en el navegador del Quest 3.';
+  pinta();
+})();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(async () => {
+    const listo = await caches.has('hito0-v5');
+    lineas[2] = listo ? 'Guardado en el visor: <b>funciona sin internet</b>.'
+                      : 'Descargando para uso sin conexión…';
+    pinta();
+    navigator.serviceWorker.addEventListener('message', ev => {
+      if (ev.data === 'listo') {
+        lineas[2] = 'Guardado en el visor: <b>funciona sin internet</b>.'; pinta();
+      }
+    });
+  }).catch(()=>{});
+}
+elegir(botones[0]);
+</script>
+</body>
+</html>
