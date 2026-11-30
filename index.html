@@ -113,7 +113,7 @@ mv.addEventListener('ar-status', e => {
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(async () => {
-    const listo = await caches.has('hito0-v5');
+    const listo = await caches.has('hito0-v6');
     lineas[2] = listo ? 'Guardado en el visor: <b>funciona sin internet</b>.'
                       : 'Descargando para uso sin conexión…';
     pinta();
