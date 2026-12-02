@@ -1,4 +1,4 @@
-const CACHE = 'hito0-v9';
+const CACHE = 'hito0-v10';
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest', './model-viewer.min.js',
   './hito0-92cm.glb', './hito0-231cm.glb', './hito0-462cm.glb', './hito0-925cm.glb',
